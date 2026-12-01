@@ -1,0 +1,329 @@
+/* VHS on-screen-display look: VT323, amber and cream on near-black. Crisp at full resolution over the 480x270 world. */
+@font-face {
+  font-family: 'VT323';
+  src: url('vendor/fonts/VT323-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+:root {
+  --bg: #14110f;
+  --panel: rgba(20, 17, 15, 0.9);
+  --amber: #ffb347;
+  --cream: #f3e9d2;
+  --dim: #b8a98c;
+  --red: #c8312a;
+  --focus: #ffe08a;
+  --ui: 1;
+  --cap: 1;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
+  background: var(--bg); color: var(--cream);
+  font-family: 'VT323', ui-monospace, 'Courier New', monospace;
+  font-size: calc(22px * var(--ui));
+  line-height: 1.25;
+}
+body.ui-125 { --ui: 1.25; }
+body.ui-150 { --ui: 1.5; }
+#screen { position: fixed; inset: 0; overflow: hidden; z-index: 1; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.noscript { padding: 2rem; }
+
+/* HUD while driving */
+#hud { position: absolute; inset: 0; pointer-events: none; }
+.hud-osd { position: absolute; top: 16px; left: 22px; color: var(--cream); text-shadow: 2px 2px 0 #000; font-size: calc(30px * var(--ui)); letter-spacing: 1px; }
+.hud-clock { position: absolute; top: 56px; left: 22px; text-align: left; color: var(--cream); text-shadow: 2px 2px 0 #000; font-size: calc(26px * var(--ui)); }
+.hud-tickets { position: absolute; top: 96px; left: 22px; max-width: 42vw; text-align: left; }
+.hud-ticket { display: inline-block; margin: 0 0 6px; padding: 4px 10px; background: rgba(243, 233, 210, 0.92); color: #14110f; font-size: calc(22px * var(--ui)); border-left: 6px solid var(--red); text-align: left; }
+.hud-prompt { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); padding: 4px 14px; background: rgba(0, 0, 0, 0.55); color: var(--amber); font-size: calc(26px * var(--ui)); white-space: nowrap; }
+.hud-prompt:empty { display: none; }
+
+/* Captions */
+#captions { position: absolute; left: 50%; bottom: calc(70px * var(--ui)); transform: translateX(-50%); width: min(90vw, 900px); text-align: center; pointer-events: none; z-index: 6; }
+#captions .cap { display: inline-block; margin: 3px 0; padding: 2px 12px; background: rgba(0, 0, 0, 0.72); color: var(--cream); font-size: calc(26px * var(--cap) * var(--ui)); }
+#captions .cap b { color: var(--amber); font-weight: normal; }
+#captions.off { display: none; }
+
+/* Menus */
+#ui { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.panel {
+  pointer-events: auto; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(92vw, calc(760px * var(--ui))); max-height: 92vh; overflow: auto;
+  padding: 22px 28px; background: var(--panel); border: 2px solid var(--amber);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.6);
+}
+.panel-title { background: rgba(20, 17, 15, 0.72); text-align: center; padding: 14px 28px; }
+.panel-title .buttons { gap: 6px; margin: 8px 0 4px; }
+.panel-title .btn { min-height: 44px; padding: 3px 18px; }
+.panel-map { width: min(98vw, 1500px); padding: 10px; }
+.panel-door { top: auto; bottom: 12px; transform: translate(-50%, 0); max-height: 46vh; }
+.panel-door .buttons { flex-direction: row; flex-wrap: wrap; }
+.panel h1, .panel h2 { margin: 0 0 10px; color: var(--amber); font-weight: normal; letter-spacing: 2px; }
+.logo { font-size: calc(64px * var(--ui)); line-height: 1; margin-bottom: 2px; text-shadow: 3px 3px 0 var(--red); }
+.sub { margin: 0 0 6px; color: var(--cream); font-size: calc(28px * var(--ui)); }
+.day, .money, .goal-label { margin: 4px 0; color: var(--dim); }
+.money { color: var(--cream); }
+.origin { color: var(--amber); }
+.credit { margin: 6px 0 0; color: var(--cream); font-size: calc(20px * var(--ui)); line-height: 1.15; }
+.osd { font-size: calc(40px * var(--ui)); }
+.buttons { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 6px; align-items: stretch; }
+.panel-title .buttons { align-items: center; }
+.buttons.row { flex-direction: row; flex-wrap: wrap; }
+.btn {
+  min-height: 44px; padding: 6px 18px; font: inherit; color: var(--cream); background: #2a231d;
+  border: 2px solid var(--dim); cursor: pointer; text-align: left;
+}
+.panel-title .btn { min-width: 60%; text-align: center; }
+.btn.primary { border-color: var(--amber); color: var(--amber); }
+.btn:hover { background: #3a3027; }
+.btn:focus-visible, .ticket:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.btn[aria-pressed='true'] { background: #4a3a20; border-color: var(--amber); }
+.btn:disabled { opacity: 0.55; cursor: default; }
+.small-btn { min-height: 44px; padding: 4px 10px; }
+.goal { height: 14px; margin: 6px auto; width: 70%; border: 2px solid var(--dim); background: #000; }
+.goal-fill { height: 100%; background: var(--amber); min-width: 2px; }
+.tickets { display: flex; flex-wrap: wrap; gap: 10px; }
+.ticket { min-height: 44px; display: flex; flex-direction: column; padding: 8px 12px; width: calc(50% - 5px); min-width: 240px; font: inherit; text-align: left; background: var(--cream); color: #14110f; border: 3px solid transparent; cursor: pointer; }
+.ticket[aria-pressed='true'] { border-color: var(--red); box-shadow: 0 0 0 3px var(--amber); }
+.ticket .addr { font-size: calc(26px * var(--ui)); }
+.ticket[aria-pressed='true'] .addr::before { content: 'TAKING: '; color: var(--red); }
+.small { color: var(--dim); font-size: calc(19px * var(--ui)); }
+.warn { color: var(--amber); }
+.tip { color: var(--amber); }
+.line { color: var(--cream); }
+.settings { display: flex; flex-direction: column; gap: 8px; }
+.slider { display: grid; grid-template-columns: 1fr 1.2fr 0.8fr; align-items: center; gap: 10px; min-height: 44px; }
+.slider input { width: 100%; accent-color: var(--amber); min-height: 32px; }
+.val { color: var(--dim); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.keys { display: flex; flex-direction: column; gap: 4px; }
+.keyrow { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 10px; align-items: center; }
+.kkeys { color: var(--amber); }
+table.summary { width: 100%; border-collapse: collapse; }
+table.summary th { text-align: left; font-weight: normal; color: var(--dim); padding: 3px 0; }
+table.summary td { text-align: right; color: var(--cream); }
+table.summary tr.big td, table.summary tr.big th { color: var(--amber); }
+.map-wrap { overflow: hidden; max-height: 80vh; background: #efe3c6; }
+.map-wrap canvas { display: block; max-width: 100%; max-height: 80vh; width: auto; height: auto; margin: 0 auto; transform-origin: 0 0; }
+.map-hint { margin: 6px 0 0; }
+.banner { pointer-events: auto; position: fixed; top: 0; left: 0; right: 0; padding: 6px 14px; text-align: center; background: var(--red); color: var(--cream); z-index: 8; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* The quick fade from black when you walk through the shop door. Off with reduced motion (the loop never adds .on then). */
+.fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 5; transition: opacity 0.4s ease-out; }
+.fade.on { opacity: 1; transition: none; }
+
+/* ---------- Phones and touch: the handheld console ----------
+   On a touch screen the page becomes a plastic handheld. The 3D view is its screen (#screen).
+   main.js writes the rectangles (--b* body, --z* bezel, --s* screen, --d* deck, --u control scale, --col side column) and CSS does the rest.
+   Original design: putty body, ink-blue bezel, amber A and tomato B. Decoration only; every control is a real <button> with a label. */
+.inset-probe { position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+:root {
+  --px: calc(var(--u, 1) * 1px);
+  --putty-hi: #e1d9c8; --putty: #cfc6b3; --putty-lo: #b9af9a; --putty-edge: #8f8570;
+  --ink: #2b2d3c; --ink-hi: #3d4054; --silk: #9fa4bd; --brown: #6a5f4c;
+  --amber-a: #f0a23a; --tomato: #cf4632;
+}
+[hidden] { display: none !important; }
+body.touch { position: fixed; inset: 0; width: 100%; touch-action: none; -webkit-user-select: none; user-select: none; font-size: calc(21px * var(--ui));
+  background: radial-gradient(120% 80% at 50% 0%, #26221d 0%, #12100e 60%, #0b0a09 100%); }
+body.touch #screen { inset: auto; left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); border-radius: 5px; background: #000; }
+body.touch #view { touch-action: none; }
+body.touch .hud-osd { top: 7px; left: 10px; font-size: calc(22px * var(--ui)); }
+body.touch .hud-clock { top: 30px; left: 10px; font-size: calc(20px * var(--ui)); }
+body.touch .hud-tickets { top: 56px; left: 10px; max-width: 64%; }
+body.touch .hud-ticket { font-size: calc(17px * var(--ui)); padding: 1px 6px; margin-bottom: 3px; }
+body.touch .hud-prompt { display: none; } /* the USE button says the same thing */
+body.touch #captions { bottom: 5px; width: calc(100% - 10px); }
+body.touch #captions .cap { font-size: calc(16px * var(--cap) * var(--ui)); line-height: 1.1; padding: 1px 6px; }
+body.touch #captions { bottom: 4px; }
+body.touch.menu-open #captions { display: none; }
+body.touch .banner { position: absolute; }
+body.touch .panel { touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; user-select: text; -webkit-user-select: text; }
+body.touch .slider input { touch-action: pan-x; }
+body.touch .map-wrap canvas { touch-action: none; }
+body.touch .map-wrap { height: calc(var(--sh) - 124px); max-height: none; }
+body.touch.portrait .map-wrap canvas { height: 100%; width: auto; max-width: none; max-height: none; margin: 0; }
+body.touch:not(.portrait) .map-wrap { height: calc(var(--sh) - 96px); }
+body.touch:not(.portrait) .map-wrap canvas { width: 100%; height: auto; max-width: none; max-height: none; margin: 0; }
+
+/* The panel lives inside the screen: desktop sizes it by the window, touch by the screen. */
+body:not(.touch) .panel {
+  width: min(calc(100vw - 24px), calc(760px * var(--ui)));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+}
+body.touch .panel { width: min(calc(100% - 10px), calc(760px * var(--ui))); max-height: calc(100% - 10px); padding: 12px 14px; }
+body:not(.touch) .panel-map { width: min(calc(100vw - 12px), 1500px); }
+body.touch .panel-map { width: calc(100% - 6px); padding: 6px; }
+body.touch .panel-door { bottom: 5px; max-height: 80%; }
+body:not(.touch) .panel-door { bottom: 12px; max-height: 60dvh; }
+body.touch .logo { font-size: calc(42px * var(--ui)); }
+body.touch .sub { font-size: calc(21px * var(--ui)); margin: 0; }
+body.touch .day, body.touch .money, body.touch .goal-label { margin: 2px 0; font-size: calc(19px * var(--ui)); }
+body.touch .credit { display: none; }
+body.touch .panel-title .credit { display: block; font-size: calc(12px * var(--ui)); line-height: 1.1; margin: 2px 0 0; }
+body.touch .panel-title .goal-label { display: none; }
+body.touch.portrait .panel-title .credit { display: none; } /* the Credits button and the map carry it; there is no room on a small portrait screen */
+body.touch .panel-title { padding: 8px 10px; }
+body.touch .panel-title .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 6px 0 4px; }
+body.touch .panel-title .btn { min-width: 0; width: 100%; font-size: calc(19px * var(--ui)); padding: 2px 6px; text-align: center; }
+body.touch .panel-title .btn.primary { grid-column: 1 / -1; }
+body.touch .goal { margin: 3px auto; }
+body.touch .panel p { margin: 4px 0; }
+body.touch .panel h2 { margin: 0 0 4px; }
+body.touch .panel .osd { font-size: calc(28px * var(--ui)); }
+body.touch .ticket { min-width: 0; width: 100%; }
+body.touch .slider { grid-template-columns: 1fr auto; row-gap: 0; min-height: 0; }
+body.touch .slider label { order: 1; } body.touch .slider .val { order: 2; } body.touch .slider input { order: 3; grid-column: 1 / -1; min-height: 44px; }
+body.touch .keyrow { grid-template-columns: 1fr auto; } body.touch .keyrow .kkeys { grid-column: 1; grid-row: 2; }
+body.touch .keyrow .small-btn { grid-column: 2; grid-row: 1 / span 2; }
+body.touch .panel-pause .buttons, body.touch .panel-howto .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 8px 0 2px; }
+body.touch:not(.portrait) .panel .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+body.touch:not(.portrait) .panel .settings .row { grid-column: 1 / -1; }
+body.touch:not(.portrait) .map-hint { display: none; }
+body.touch .panel-map .buttons { margin: 5px 0 0; }
+body.touch .map-hint { margin: 3px 0 0; font-size: calc(16px * var(--ui)); }
+@media (max-width: 600px) {
+  body:not(.touch) .panel { padding: 14px 14px; }
+  .panel-title .btn { min-width: 80%; }
+}
+
+/* ----- plastic ----- */
+.hh { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.hh-body { position: absolute; left: var(--bx); top: var(--by); width: var(--bw); height: var(--bh);
+  border-radius: calc(30 * var(--px)) calc(30 * var(--px)) calc(70 * var(--px)) calc(70 * var(--px));
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, rgba(0, 0, 0, 0.02) 1px 2px),
+    radial-gradient(90% 50% at 50% 0%, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(176deg, var(--putty-hi) 0%, var(--putty) 38%, var(--putty-lo) 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), inset 0 -4px 0 rgba(88, 76, 54, 0.38), inset 2px 0 0 rgba(255, 255, 255, 0.3), inset -2px 0 0 rgba(88, 76, 54, 0.22),
+    0 0 0 1px var(--putty-edge), 0 12px 34px rgba(0, 0, 0, 0.7); }
+.hh-body::before { content: ''; position: absolute; inset: calc(5 * var(--px)); border-radius: inherit; border: 1px solid rgba(70, 58, 38, 0.18); border-bottom-color: rgba(255, 255, 255, 0.35); pointer-events: none; }
+.hh-bezel { position: absolute; left: var(--zx); top: var(--zy); width: var(--zw); height: var(--zh); border-radius: 16px 16px 34px 34px;
+  background: radial-gradient(100% 60% at 50% 0%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 70%), linear-gradient(180deg, var(--ink-hi), var(--ink) 55%, #23253a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.45), 0 2px 0 rgba(255, 255, 255, 0.4), 0 -1px 0 rgba(60, 48, 30, 0.35), 0 6px 10px rgba(60, 48, 30, 0.25); }
+.hh-led { position: absolute; left: 16px; top: 9px; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd0c0, #ff3b2a 55%, #a00f08); box-shadow: 0 0 6px 2px rgba(255, 60, 40, 0.65), 0 0 0 2px #1a1b27; }
+.hh-led-label { position: absolute; left: 30px; top: 7px; font: 700 9px/12px 'Trebuchet MS', 'Helvetica Neue', Arial, sans-serif; letter-spacing: 2px; color: var(--silk); }
+body:not(.portrait) .hh-led { top: 4px; } body:not(.portrait) .hh-led-label { top: 2px; }
+.hh-brand { position: absolute; left: 16px; right: 16px; bottom: 7px; height: 20px; display: flex; align-items: center; gap: 8px; }
+.hh-pie { flex: none; width: 15px; height: 15px; border-radius: 50%; background: conic-gradient(from 20deg, var(--tomato) 0 40deg, transparent 40deg 60deg, #f1d9a0 60deg 360deg); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.18); }
+.hh-name { flex: none; font: italic 800 15px/1 'Trebuchet MS', 'Helvetica Neue', Arial, sans-serif; letter-spacing: 2px; color: #f3e9d2; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+.hh-rule { flex: 1; height: 3px; border-radius: 2px; }
+.hh-rule-a { background: var(--tomato); } .hh-rule-b { background: var(--amber-a); margin-left: -4px; }
+.hh-deck { position: absolute; left: var(--dx); top: var(--dy); width: var(--dw); height: var(--dh); }
+.hh-controls { z-index: 1; pointer-events: none; }
+.hh-dish, .hh-well { position: absolute; background: linear-gradient(180deg, #b0a68f, #c6bdaa); box-shadow: inset 0 3px 7px rgba(70, 58, 38, 0.5), inset 0 -2px 2px rgba(255, 255, 255, 0.5), 0 1px 0 rgba(255, 255, 255, 0.45); }
+.hh-dish { left: calc(6 * var(--px)); top: calc(64 * var(--px)); width: calc(180 * var(--px)); height: calc(180 * var(--px)); border-radius: 50%; }
+.hh-well { left: calc(100% - 202 * var(--px)); top: calc(86 * var(--px)); width: calc(192 * var(--px)); height: calc(112 * var(--px)); border-radius: 999px; transform: rotate(-27deg); }
+.hh-silk { position: absolute; font: italic 800 calc(12 * var(--u, 1) * 1px)/1 'Trebuchet MS', 'Helvetica Neue', Arial, sans-serif; letter-spacing: 1.5px; color: var(--brown); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); white-space: nowrap; }
+.hh-silk-a { left: calc(100% - 52 * var(--px)); top: calc(176 * var(--px)); } .hh-silk-b { left: calc(100% - 140 * var(--px)); top: calc(212 * var(--px)); }
+.hh-silk-sel { left: calc(50% - 98 * var(--px)); top: calc(336 * var(--px)); } .hh-silk-sta { left: calc(50% - 26 * var(--px)); top: calc(336 * var(--px)); }
+.hh-silk-l, .hh-silk-r { display: none; }
+.hh-grille { position: absolute; left: calc(100% - 100 * var(--px)); top: calc(286 * var(--px)); width: calc(66 * var(--px)); height: calc(58 * var(--px)); display: flex; justify-content: space-between; transform: rotate(-27deg); }
+.hh-slot { width: calc(7 * var(--px)); height: 100%; border-radius: 99px; background: #968c78; box-shadow: inset 0 3px 3px rgba(40, 30, 15, 0.6), 0 1px 0 rgba(255, 255, 255, 0.5); }
+
+/* a small infrared window on the top edge, between the shoulder buttons */
+.hh-body::after { content: ''; position: absolute; left: 50%; top: calc(16 * var(--px)); width: calc(64 * var(--px)); height: calc(9 * var(--px)); margin-left: calc(-32 * var(--px)); border-radius: 99px; background: linear-gradient(180deg, #4a1d22, #2a0f13); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.55); }
+.hh-legend { position: absolute; left: 0; right: 0; top: calc(20 * var(--px)); margin: 0; text-align: center; font: italic 800 calc(12 * var(--u, 1) * 1px)/1 'Trebuchet MS', 'Helvetica Neue', Arial, sans-serif; letter-spacing: 1.5px; color: var(--brown); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); white-space: pre; display: none; }
+.touchui[data-mode='off'] .hh-legend { display: block; }
+body:not(.portrait) .hh-legend { display: none !important; }
+
+/* ----- glass over the screen ----- */
+.hh-glass { position: fixed; left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); z-index: 3; pointer-events: none; border-radius: 5px; overflow: hidden;
+  box-shadow: 0 0 0 3px #12131c, 0 0 0 4px rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(0, 0, 0, 0.75), inset 0 0 26px rgba(0, 0, 0, 0.5), inset 0 3px 10px rgba(0, 0, 0, 0.35); }
+.hh-sheen { position: absolute; inset: 0;
+  background:
+    linear-gradient(116deg, rgba(255, 255, 255, 0) 0 38%, rgba(255, 255, 255, 0.035) 38% 46%, rgba(255, 255, 255, 0) 46% 100%),
+    linear-gradient(116deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.04) 18%, rgba(255, 255, 255, 0) 34%); }
+
+/* ----- the controls ----- */
+.touchui { position: fixed; inset: 0; z-index: 4; pointer-events: none; touch-action: none; }
+.touchui .tz, .touchui .tb { pointer-events: auto; touch-action: none; }
+.tz { position: absolute; }
+.tb { position: absolute; padding: 0; margin: 0; border: 0; font: inherit; color: inherit; background: none; -webkit-user-select: none; user-select: none; cursor: default; }
+.tb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* D-pad: a cross of charcoal plastic. The zone is the hit area. */
+.tz-stick { left: calc(22 * var(--px)); top: calc(78 * var(--px)); width: calc(150 * var(--px)); height: calc(150 * var(--px)); min-width: 132px; min-height: 132px; }
+.dpad { position: absolute; inset: 0; }
+.dpad::before, .dpad::after { content: ''; position: absolute; background: linear-gradient(180deg, #4a4a54, #2c2c34 60%, #25252c); box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.22), inset 0 -2px 2px rgba(0, 0, 0, 0.5), 0 3px 0 #17171c, 0 5px 8px rgba(0, 0, 0, 0.4); }
+.dpad::before { left: 0; right: 0; top: 33%; height: 34%; border-radius: 10px; }
+.dpad::after { top: 0; bottom: 0; left: 33%; width: 34%; border-radius: 10px; }
+.dpad-arm { position: absolute; z-index: 1; width: 22%; height: 18%; background: rgba(255, 255, 255, 0.2); clip-path: polygon(50% 8%, 96% 92%, 4% 92%); transition: background 0.08s; }
+.dpad-up { left: 39%; top: 5%; } .dpad-down { left: 39%; bottom: 5%; transform: rotate(180deg); }
+.dpad-left { left: 3%; top: 41%; transform: rotate(-90deg); } .dpad-right { right: 3%; top: 41%; transform: rotate(90deg); }
+.dpad-hub { position: absolute; z-index: 1; left: 39%; top: 39%; width: 22%; height: 22%; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #202027, #34343d); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.12); }
+.dpad.on-up .dpad-up, .dpad.on-down .dpad-down, .dpad.on-left .dpad-left, .dpad.on-right .dpad-right { background: var(--amber-a); }
+
+/* A and B: round domes. In the car A is GAS and B is BRAKE; on foot A is USE; in a menu they are OK and BACK. */
+.tb-face, .touchui[data-mode='foot'] .tb-use { border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center; font-family: 'VT323', ui-monospace, monospace; line-height: 0.9; letter-spacing: 1px; white-space: normal; }
+.tb-gas, .tb-ok, .touchui[data-mode='foot'] .tb-use { left: calc(100% - 100 * var(--px)); top: calc(86 * var(--px)); width: max(56px, calc(74 * var(--px))); height: max(56px, calc(74 * var(--px)));
+  background: radial-gradient(circle at 36% 28%, #ffd28a 0%, var(--amber-a) 45%, #c26d16 100%); color: #4a2806; font-size: calc(23 * var(--px)); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 0 #8a4a10, 0 7px 9px rgba(0, 0, 0, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.6), inset 0 -3px 5px rgba(120, 60, 8, 0.4); }
+.tb-brake, .tb-back { left: calc(100% - 176 * var(--px)); top: calc(134 * var(--px)); width: max(52px, calc(66 * var(--px))); height: max(52px, calc(66 * var(--px)));
+  background: radial-gradient(circle at 36% 28%, #ff9a86 0%, var(--tomato) 48%, #8f2314 100%); color: #3c0b04; font-size: calc(20 * var(--px)); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 4px 0 #6c1a0e, 0 7px 9px rgba(0, 0, 0, 0.45), inset 0 2px 2px rgba(255, 255, 255, 0.5), inset 0 -3px 5px rgba(80, 10, 0, 0.45); }
+.tb-face.down, .touchui[data-mode='foot'] .tb-use.down { transform: translateY(3px); box-shadow: 0 1px 0 #6c3a0c, 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 2px 5px rgba(0, 0, 0, 0.25); filter: brightness(0.94); }
+.tb-use.idle { opacity: 0.62; }
+/* USE in the car: a wide rubber bar on the top row of the deck, text in the game's amber */
+.tb-use { left: calc(50% - 88 * var(--px)); top: calc(8 * var(--px)); width: calc(176 * var(--px)); height: max(44px, calc(46 * var(--px))); border-radius: 999px;
+  font-family: 'VT323', ui-monospace, monospace; font-size: calc(24 * var(--px)); letter-spacing: 2px; color: var(--amber-a); text-shadow: 0 0 6px rgba(240, 162, 58, 0.5), 0 1px 0 #000;
+  background: linear-gradient(180deg, #4d5064, #343748 60%, #2c2e3d); box-shadow: 0 3px 0 #1a1b26, 0 5px 8px rgba(0, 0, 0, 0.4), inset 0 2px 1px rgba(255, 255, 255, 0.2), inset 0 -2px 3px rgba(0, 0, 0, 0.4); }
+.tb-use.down { transform: translateY(2px); box-shadow: 0 1px 0 #1a1b26, inset 0 2px 5px rgba(0, 0, 0, 0.4); }
+.tb-use.idle { color: #8a8da6; text-shadow: 0 1px 0 #000; }
+.touchui[data-mode='foot'] .tb-use.idle { color: #6a4210; opacity: 0.8; }
+.touchui[data-mode='car'] .tb-ok, .touchui[data-mode='car'] .tb-back, .touchui[data-mode='foot'] .tb-ok, .touchui[data-mode='foot'] .tb-back, .touchui[data-mode='foot'] .tb-gas { display: none; }
+.touchui[data-mode='foot'] .tb-brake { display: flex; opacity: 0.8; filter: saturate(0.25) brightness(0.8); pointer-events: none; }
+.touchui[data-mode='off'] .tb-gas, .touchui[data-mode='off'] .tb-brake, .touchui[data-mode='off'] .tb-use { display: none; }
+
+/* SELECT and START: small rubbery pills. The button is a 44 px target; the pill you see is drawn inside it. */
+.tb-pill { width: max(64px, calc(70 * var(--px))); height: 44px; top: calc(292 * var(--px)); }
+.tb-map { left: calc(50% - 104 * var(--px)); } .tb-pause { left: calc(50% - 32 * var(--px)); }
+.tb-pill::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(54 * var(--px)); height: calc(15 * var(--px)); margin: calc(-7.5 * var(--px)) 0 0 calc(-27 * var(--px)); border-radius: 99px; transform: rotate(-27deg);
+  background: linear-gradient(180deg, #7b7e92, #55586b 60%, #4a4d5f); box-shadow: 0 2px 0 #2c2e3b, 0 3px 5px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.35); }
+.tb-pill.down::before { transform: rotate(-27deg) translateY(2px); box-shadow: 0 0 0 #2c2e3b, inset 0 2px 3px rgba(0, 0, 0, 0.4); }
+.touchui[data-mode='off'] .tb-pill { opacity: 0.45; pointer-events: none; }
+
+/* Shoulder buttons on the top edge: L is the horn (hold), R opens the tray. They only work in the car. */
+.tb-shoulder { top: calc(var(--by) + 7px); width: max(104px, calc(124 * var(--px))); height: max(44px, calc(46 * var(--px))); border-radius: 16px 16px 8px 8px;
+  font-family: 'VT323', ui-monospace, monospace; font-size: calc(20 * var(--px)); letter-spacing: 3px; color: #51483a; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  background: linear-gradient(180deg, #b6ad99, #9d9380 70%, #918876); box-shadow: 0 3px 0 #655d4c, 0 5px 8px rgba(0, 0, 0, 0.35), inset 0 2px 1px rgba(255, 255, 255, 0.5), inset 0 -2px 2px rgba(60, 50, 30, 0.3); }
+.tb-horn { left: calc(var(--bx) + 24px); } .tb-more { left: calc(var(--bx) + var(--bw) - 24px - max(104px, calc(124 * var(--px)))); }
+.tb-shoulder.down { transform: translateY(2px); box-shadow: 0 1px 0 #655d4c, inset 0 2px 4px rgba(0, 0, 0, 0.3); }
+.touchui:not([data-mode='car']) .tb-shoulder { opacity: 0.45; pointer-events: none; }
+
+/* On foot, a drag on the screen turns your head */
+.tz-look { left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); display: none; }
+.touchui[data-mode='foot'] .tz-look { display: block; }
+.look-hint { position: absolute; right: 8px; top: 6px; color: rgba(243, 233, 210, 0.75); font-size: 15px; letter-spacing: 1px; text-shadow: 1px 1px 0 #000; white-space: nowrap; pointer-events: none; animation: hint-fade 7s forwards; }
+@keyframes hint-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* The tray (R): tape, song, lights, cruise, road. A strip across the bottom of the screen. */
+.tray { position: absolute; left: calc(var(--sx) + 5px); width: calc(var(--sw) - 10px); top: calc(var(--sy) + var(--sh) - 62px); display: flex; gap: 4px; padding: 5px; background: rgba(14, 12, 10, 0.88); border: 2px solid rgba(255, 179, 71, 0.7); border-radius: 8px; pointer-events: auto; }
+.tray .tb { position: static; flex: 1; min-width: 44px; height: 46px; padding: 0 2px; font-family: 'VT323', ui-monospace, monospace; font-size: 17px; letter-spacing: 0; color: var(--cream); background: linear-gradient(180deg, #4d5064, #343748); border-radius: 6px; box-shadow: 0 2px 0 #1a1b26; pointer-events: auto; }
+.tray .tb.down { background: var(--amber-a); color: #14110f; }
+
+/* ----- portrait is the default arrangement above. Landscape: columns on the sides ----- */
+body:not(.portrait) .hh-body { border-radius: calc(36 * var(--px)) calc(36 * var(--px)) calc(56 * var(--px)) calc(56 * var(--px)); }
+body:not(.portrait) .hh-bezel { border-radius: 14px 14px 30px 30px; }
+body:not(.portrait) .tz-stick { left: calc(var(--col) / 2 - 68 * var(--px)); top: calc(112 * var(--px)); width: calc(136 * var(--px)); height: calc(136 * var(--px)); }
+body:not(.portrait) .hh-dish { left: calc(var(--col) / 2 - 78 * var(--px)); top: calc(102 * var(--px)); width: calc(156 * var(--px)); height: calc(156 * var(--px)); }
+body:not(.portrait) .hh-well { left: calc(100% - var(--col) / 2 - 86 * var(--px)); top: calc(136 * var(--px)); width: calc(172 * var(--px)); height: calc(108 * var(--px)); }
+body:not(.portrait) .tb-gas, body:not(.portrait) .tb-ok, body:not(.portrait) .touchui[data-mode='foot'] .tb-use { left: calc(100% - var(--col) / 2 - 16 * var(--px)); top: calc(142 * var(--px)); }
+body:not(.portrait) .tb-brake, body:not(.portrait) .tb-back { left: calc(100% - var(--col) / 2 - 76 * var(--px)); top: calc(186 * var(--px)); }
+body:not(.portrait) .hh-silk-a { left: calc(100% - var(--col) / 2 + 34 * var(--px)); top: calc(222 * var(--px)); } body:not(.portrait) .hh-silk-b { left: calc(100% - var(--col) / 2 - 48 * var(--px)); top: calc(258 * var(--px)); }
+body:not(.portrait) .tb-use { left: calc(100% - var(--col) / 2 - 62 * var(--px)); top: calc(64 * var(--px)); width: calc(124 * var(--px)); }
+body:not(.portrait) .tb-pill { top: calc(292 * var(--px)); }
+body:not(.portrait) .tb-map { left: calc(var(--col) / 2 - 32 * var(--px)); } body:not(.portrait) .tb-pause { left: calc(100% - var(--col) / 2 - 32 * var(--px)); }
+body:not(.portrait) .hh-silk-sel { left: calc(var(--col) / 2 - 24 * var(--px)); top: calc(340 * var(--px)); } body:not(.portrait) .hh-silk-sta { left: calc(100% - var(--col) / 2 - 22 * var(--px)); top: calc(340 * var(--px)); }
+body:not(.portrait) .hh-grille { display: none; }
+body:not(.portrait) .tb-shoulder { top: calc(var(--by) + 8px); width: max(104px, calc(112 * var(--px))); }
+body:not(.portrait) .tb-horn { left: calc(var(--bx) + var(--col) / 2 - max(52px, calc(56 * var(--px)))); } body:not(.portrait) .tb-more { left: calc(var(--bx) + var(--bw) - var(--col) / 2 - max(52px, calc(56 * var(--px)))); }
